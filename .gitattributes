@@ -1,0 +1,22 @@
+# 统一换行符，避免 Windows 上把整文件标成改动
+* text=auto eol=lf
+
+# Windows 脚本必须 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制：不做换行符转换、不做文本 diff
+*.png binary
+*.jpg binary
+*.webp binary
+*.apk binary
+*.aab binary
+*.jar binary
+*.jks binary
+*.keystore binary
+
+# 文本文件统一 LF（源文件本身已是 UTF-8，无需 working-tree-encoding）
+*.md text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.gradle text eol=lf

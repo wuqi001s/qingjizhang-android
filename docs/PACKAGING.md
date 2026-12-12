@@ -1,13 +1,14 @@
 # 轻记账 · 安卓独立 APK 打包指南（纯本地零联网）
 
-> 当前状态：`android/` 工程已生成、联网权限已删除、APK 已构建并签名（见文末「现成产物」）。这份指南保留下来，方便你以后改功能后自己重新打包。
+> 当前状态：`android/` 工程已生成、联网权限已删除、APK 已构建并签名（见下方「现成产物」）。这份指南保留下来，方便你以后改功能后自己重新打包。
 
 ## 现成产物
 
-- **`qingjizhang-1.0.apk`**（项目根目录）：可直接安装的正式包，2.9MB，release 签名（v1/v2/v3），已无任何联网权限。
+- **`qingjizhang-1.0.apk`**：可直接安装的正式包，约 2.9MB，release 签名（v1/v2/v3），已无任何联网权限。构建产物不入仓库，请从 [`Releases`](https://github.com/wuqi001s/qingjizhang-android/releases) 页面下载，或按下方第 4 步自行打包。
 - `android/app/build/outputs/apk/debug/app-debug.apk`：调试包，备用。
 - 签名证书：`.harness/keys/qingjizhang-release.jks`（alias `qingjizhang`，密码见同目录 `README.txt`）。
   **务必保管好这个文件**：以后重新打包要用同一个签名才能覆盖升级，否则只能卸载重装（会丢本地数据）。
+  ⚠️ 该证书及其密码**不在仓库里**（`.harness/` 已被 `.gitignore` 排除），请自行离线备份；不要提交到任何公开仓库。
 
 ## 第 1 步：准备工具（只需一次）
 
@@ -66,8 +67,9 @@ export JAVA_HOME=$PWD/.harness/jdk PATH=$PWD/.harness/jdk/bin:$PATH \
 
 BT=.harness/android-sdk/build-tools/34.0.0
 $BT/zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk .harness/aligned.apk
+export KS_PASS='<你的 keystore 密码>'   # 不要把密码写进任何被提交的文件
 $BT/apksigner sign --ks .harness/keys/qingjizhang-release.jks \
-  --ks-pass pass:qingjizhang2026 --ks-key-alias qingjizhang --key-pass pass:qingjizhang2026 \
+  --ks-pass env:KS_PASS --ks-key-alias qingjizhang --key-pass env:KS_PASS \
   --out qingjizhang-1.0.apk .harness/aligned.apk
 $BT/apksigner verify --print-certs qingjizhang-1.0.apk
 ```
