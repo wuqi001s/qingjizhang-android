@@ -1,0 +1,2890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFDA44" />
+  <title>轻记账 · 本地离线版</title>
+  <style>
+    /* ========================================
+       清新明快原生记账风（类似鲨鱼记账 · 纯本地零依赖）
+       ======================================== */
+    :root {
+      --brand: #FFDA44;
+      --brand-deep: #F5C419;
+      --brand-soft: #FFF7D6;
+      --orange: #FF8A1F;
+      --bg-outer: #EAECEF;
+      --bg: #F5F6F8;
+      --card: #FFFFFF;
+      --ink: #1F2329;
+      --ink-2: #4E5969;
+      --ink-3: #86909C;
+      --line: #ECEEF2;
+      --danger: #F53F3F;
+      --danger-soft: #FFECE8;
+      --nav-h: 60px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-outer);
+      color: var(--ink);
+      line-height: 1.45;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 440px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      padding-bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 0 36px rgba(15, 23, 42, 0.08);
+    }
+
+    .tab-panel[hidden] {
+      display: none;
+    }
+
+    /* 招牌暖黄顶部导航区 */
+    .top-banner {
+      background: var(--brand);
+      color: var(--ink);
+      padding: 14px 16px 14px;
+    }
+
+    .banner-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .offline-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: rgba(31, 35, 41, 0.1);
+      color: var(--ink);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    /* 首页顶部紧凑 3 列汇总 */
+    .hero-stats {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+      align-items: end;
+    }
+
+    .hero-main-label {
+      font-size: 0.74rem;
+      color: rgba(31, 35, 41, 0.68);
+      margin-bottom: 2px;
+    }
+
+    .hero-main-val {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hero-sub-col {
+      border-left: 1px solid rgba(31, 35, 41, 0.12);
+      padding-left: 10px;
+    }
+
+    .hero-sub-label {
+      font-size: 0.7rem;
+      color: rgba(31, 35, 41, 0.65);
+    }
+
+    .hero-sub-val {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 紧凑筛选条 */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .filter-bar select {
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 0.78rem;
+      font-weight: 500;
+      font-family: inherit;
+    }
+
+    .filter-summary {
+      margin-left: auto;
+      font-size: 0.76rem;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 按日期分组的原生明细列表 */
+    .records-wrap {
+      padding: 10px 12px 16px;
+    }
+
+    .day-group {
+      background: var(--card);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      border: 1px solid rgba(31, 35, 41, 0.04);
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: #FAFAFB;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.75rem;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .day-total {
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .day-list {
+      list-style: none;
+    }
+
+    .record-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .record-row:last-child {
+      border-bottom: none;
+    }
+
+    .record-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .cat-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cat-circle svg {
+      width: 19px;
+      height: 19px;
+      display: block;
+    }
+
+    .record-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .record-top-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .record-name {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sub-tag {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--ink-2);
+      background: var(--bg);
+      padding: 1px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .record-note {
+      font-size: 0.74rem;
+      color: var(--ink-3);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .record-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .record-amount {
+      font-size: 0.98rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .record-ops {
+      display: flex;
+      gap: 8px;
+    }
+
+    .op-btn {
+      border: none;
+      background: transparent;
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      cursor: pointer;
+      font-family: inherit;
+      padding: 0;
+    }
+
+    .op-btn:hover {
+      color: var(--ink);
+    }
+
+    .op-btn.del:hover {
+      color: var(--danger);
+    }
+
+    /* ========================================
+       原生记一笔页：5列图标网格 + 二级胶囊 + 底部计算器键盘
+       ======================================== */
+    .add-panel-body {
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px 4px;
+      padding: 14px 10px 12px;
+      background: var(--card);
+    }
+
+    .cat-tile {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 2px 0;
+    }
+
+    .cat-tile-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #F3F4F6;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.14s ease, transform 0.12s ease, color 0.14s ease;
+    }
+
+    .cat-tile-icon svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    .cat-tile-name {
+      font-size: 0.72rem;
+      color: var(--ink-2);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .cat-tile.active .cat-tile-icon {
+      background: var(--brand);
+      color: var(--ink);
+      transform: scale(1.06);
+      box-shadow: 0 4px 12px rgba(245, 196, 25, 0.4);
+    }
+
+    .cat-tile.active .cat-tile-name {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* 二级分类胶囊区 */
+    .sub-section {
+      padding: 10px 14px 12px;
+      background: #FAFBFD;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .sub-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.74rem;
+      color: var(--ink-3);
+    }
+
+    .sub-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .sub-pill {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink-2);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.12s ease;
+    }
+
+    .sub-pill.active {
+      background: var(--brand-soft);
+      border-color: var(--brand-deep);
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .sub-pill.add-pill {
+      border-style: dashed;
+      color: var(--ink-3);
+    }
+
+    .custom-sub-box {
+      display: flex;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .custom-sub-box[hidden] {
+      display: none;
+    }
+
+    .custom-sub-box input {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1px solid var(--brand-deep);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      background: #FFFFFF;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .mini-btn {
+      padding: 6px 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 8px;
+      background: var(--brand);
+      color: var(--ink);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mini-btn-ghost {
+      background: var(--card);
+      color: var(--ink-2);
+      border: 1px solid var(--line);
+      font-weight: 500;
+    }
+
+    /* 记账输入条 + 实体感计算器键盘 */
+    .keypad-dock {
+      background: #F4F5F7;
+      border-top: 1px solid var(--line);
+    }
+
+    .entry-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .entry-inputs {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .entry-inline-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .entry-tag {
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .entry-inputs input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 0.84rem;
+      color: var(--ink);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .calc-display-wrap {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .calc-expr {
+      font-size: 1.5rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .calc-date-chip {
+      font-size: 0.7rem;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .date-picker-drawer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--brand-soft);
+      border-bottom: 1px solid var(--line);
+      font-size: 0.8rem;
+    }
+
+    .date-picker-drawer[hidden] {
+      display: none;
+    }
+
+    .date-picker-drawer input[type="date"] {
+      border: 1px solid var(--brand-deep);
+      border-radius: 7px;
+      padding: 4px 8px;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.82rem;
+      color: var(--ink);
+    }
+
+    .calc-error {
+      padding: 4px 14px 0;
+      font-size: 0.76rem;
+      color: var(--danger);
+      min-height: 0;
+    }
+
+    .calc-error:empty {
+      display: none;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: #E5E7EB;
+      padding-top: 1px;
+    }
+
+    .calc-key {
+      height: 50px;
+      border: none;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 1.18rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.08s ease;
+    }
+
+    .calc-key:active {
+      background: #ECEEF2;
+    }
+
+    .calc-key.fn-key {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      background: #FAFAFB;
+    }
+
+    .calc-key.done-key {
+      background: var(--brand);
+      color: var(--ink);
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .calc-key.done-key:active {
+      background: var(--brand-deep);
+    }
+
+    /* ========================================
+       统计页
+       ======================================== */
+    .seg-bar {
+      display: inline-flex;
+      background: rgba(31, 35, 41, 0.1);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: rgba(31, 35, 41, 0.75);
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .seg-btn.active {
+      background: var(--ink);
+      color: var(--brand);
+    }
+
+    .stats-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stats-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid rgba(31, 35, 41, 0.04);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .card-head h2 {
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .pill-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border-radius: 7px;
+      padding: 2px;
+    }
+
+    .pill-switch button {
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .pill-switch button.active {
+      background: var(--brand);
+      color: var(--ink);
+    }
+
+    .bar-chart {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      align-items: end;
+      height: 158px;
+      padding: 12px 4px 4px;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .bar-val {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      width: 100%;
+      max-width: 26px;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .bar-fill {
+      width: 100%;
+      min-height: 4px;
+      border-radius: 6px 6px 2px 2px;
+      background: #E5E7EB;
+      transition: height 0.25s ease;
+    }
+
+    .bar-fill.has-val {
+      background: #FFE57F;
+    }
+
+    .bar-fill.is-current {
+      background: var(--orange);
+    }
+
+    .bar-label {
+      font-size: 0.7rem;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-tile {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .kpi-label {
+      font-size: 0.7rem;
+      color: var(--ink-3);
+    }
+
+    .kpi-val {
+      font-size: 0.94rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+
+    .cat-rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cat-rank-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .cat-rank-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cat-rank-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .cat-rank-name {
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .cat-rank-pct {
+      font-size: 0.74rem;
+      color: var(--ink-3);
+      margin-left: 5px;
+      font-weight: 500;
+    }
+
+    .cat-rank-amt {
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .sub-breakdown {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .sub-chip {
+      font-size: 0.7rem;
+      color: var(--ink-2);
+      background: var(--bg);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ========================================
+       设置页
+       ======================================== */
+    .settings-wrap {
+      padding: 12px;
+    }
+
+    .setting-card {
+      background: var(--card);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(31, 35, 41, 0.04);
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .setting-desc {
+      font-size: 0.74rem;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .pin-setup-box {
+      padding: 12px 14px;
+      background: #FAFBFD;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .pin-setup-box[hidden] {
+      display: none;
+    }
+
+    .pin-input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pin-setup-box input {
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      text-align: center;
+      letter-spacing: 0.3em;
+      font-size: 0.95rem;
+      background: #FFFFFF;
+      font-family: inherit;
+    }
+
+    .btn-danger-sm {
+      padding: 6px 11px;
+      border: none;
+      border-radius: 8px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .confirm-inline {
+      padding: 12px 14px;
+      background: var(--danger-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--danger);
+    }
+
+    .confirm-inline[hidden] {
+      display: none;
+    }
+
+    /* 数据备份与恢复 */
+    .backup-panel {
+      padding: 12px 14px;
+      background: #FAFBFD;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .backup-panel[hidden],
+    .backup-view[hidden] {
+      display: none;
+    }
+
+    .backup-hint {
+      font-size: 0.74rem;
+      color: var(--ink-3);
+      line-height: 1.5;
+    }
+
+    .backup-panel textarea {
+      width: 100%;
+      min-height: 108px;
+      max-height: 220px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #FFFFFF;
+      color: var(--ink-2);
+      font-size: 0.68rem;
+      line-height: 1.45;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      resize: vertical;
+    }
+
+    .backup-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--ink-3);
+      font-size: 0.86rem;
+      background: var(--card);
+      border-radius: 14px;
+    }
+
+    .empty-state p + p {
+      margin-top: 4px;
+      font-size: 0.75rem;
+    }
+
+    /* 底部导航栏（经典鲨鱼记账中间凸起圆按钮） */
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--line);
+      z-index: 30;
+      padding: 5px 8px max(6px, env(safe-area-inset-bottom, 6px));
+    }
+
+    .bottom-nav-inner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: end;
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .nav-item svg {
+      width: 21px;
+      height: 21px;
+      display: block;
+    }
+
+    .nav-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .nav-item.active {
+      color: var(--ink);
+    }
+
+    .nav-add-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: -16px;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(245, 196, 25, 0.45);
+    }
+
+    /* 全屏 PIN 锁 */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--brand);
+      color: var(--ink);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lock-screen[hidden] {
+      display: none;
+    }
+
+    .lock-box {
+      width: 100%;
+      max-width: 290px;
+      text-align: center;
+    }
+
+    .lock-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .lock-sub {
+      font-size: 0.78rem;
+      color: rgba(31, 35, 41, 0.68);
+      margin-top: 4px;
+    }
+
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 22px 0 10px;
+    }
+
+    .pin-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid rgba(31, 35, 41, 0.35);
+    }
+
+    .pin-dot.filled {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .lock-error {
+      min-height: 1.3em;
+      font-size: 0.8rem;
+      color: var(--danger);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      justify-items: center;
+    }
+
+    .key-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .key-btn:active {
+      background: #FFFFFF;
+    }
+
+    .key-btn.key-muted {
+      background: transparent;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(31, 35, 41, 0.92);
+      color: #FFFFFF;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- 全屏 PIN 隐私锁 -->
+  <div id="lockScreen" class="lock-screen" hidden aria-label="隐私密码解锁">
+    <div class="lock-box">
+      <div class="lock-title">轻记账 · 隐私锁</div>
+      <div class="lock-sub">请输入 4 位本地数字密码</div>
+      <div class="pin-dots" id="lockPinDots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <div class="lock-error" id="lockError"></div>
+      <div class="keypad" id="lockKeypad">
+        <button type="button" class="key-btn" data-key="1">1</button>
+        <button type="button" class="key-btn" data-key="2">2</button>
+        <button type="button" class="key-btn" data-key="3">3</button>
+        <button type="button" class="key-btn" data-key="4">4</button>
+        <button type="button" class="key-btn" data-key="5">5</button>
+        <button type="button" class="key-btn" data-key="6">6</button>
+        <button type="button" class="key-btn" data-key="7">7</button>
+        <button type="button" class="key-btn" data-key="8">8</button>
+        <button type="button" class="key-btn" data-key="9">9</button>
+        <button type="button" class="key-btn key-muted" data-key="clear">清空</button>
+        <button type="button" class="key-btn" data-key="0">0</button>
+        <button type="button" class="key-btn key-muted" data-key="back">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="app-shell">
+    <!-- 面板一：明细 -->
+    <div id="panelRecords" class="tab-panel">
+      <header class="top-banner">
+        <div class="banner-row">
+          <span class="banner-title">轻记账</span>
+          <span class="offline-tag">纯本地 · 零联网</span>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="hero-main-label">本月支出</div>
+            <div class="hero-main-val" id="monthTotalAmount">¥0.00</div>
+          </div>
+          <div class="hero-sub-col">
+            <div class="hero-sub-label">本周支出</div>
+            <div class="hero-sub-val" id="weekTotalAmount">¥0.00</div>
+          </div>
+          <div class="hero-sub-col">
+            <div class="hero-sub-label">累计（<span id="recordCount">0</span>笔）</div>
+            <div class="hero-sub-val" id="totalAmount">¥0.00</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="filter-bar">
+        <select id="filterPeriod" aria-label="按时间筛选">
+          <option value="all">全部时间</option>
+          <option value="week">仅看本周</option>
+          <option value="month">仅看本月</option>
+        </select>
+        <select id="filterCategory" aria-label="按分类筛选">
+          <option value="all">全部分类</option>
+        </select>
+        <span class="filter-summary" id="filterSummary"></span>
+      </div>
+
+      <section class="records-wrap" aria-label="支出明细">
+        <div id="emptyState" class="empty-state">
+          <p>还没有记账记录</p>
+          <p>点击底部黄色「＋」按钮快速记一笔</p>
+        </div>
+        <div id="recordList" hidden></div>
+      </section>
+    </div>
+
+    <!-- 面板二：原生图标网格 + 计算器键盘记一笔 -->
+    <div id="panelAdd" class="tab-panel" hidden>
+      <header class="top-banner">
+        <div class="banner-row">
+          <span class="banner-title" id="formTitle">记一笔</span>
+          <button type="button" class="offline-tag" id="cancelEditBtn" style="border:none;cursor:pointer;" hidden>取消修改</button>
+        </div>
+      </header>
+
+      <div class="add-panel-body">
+        <!-- 5 列一级分类 SVG 图标网格 -->
+        <div id="categoryGrid" class="cat-grid" role="radiogroup" aria-label="选择一级分类"></div>
+
+        <!-- 二级分类胶囊区 -->
+        <div class="sub-section">
+          <div class="sub-section-head">
+            <span>二级分类 · <strong id="selectedPrimaryLabel">餐饮美食</strong></span>
+            <span id="selectedSubLabel" style="color:var(--ink);font-weight:600;">早餐</span>
+          </div>
+          <div id="subCategoryPills" class="sub-pills"></div>
+          <div id="customSubBox" class="custom-sub-box" hidden>
+            <input type="text" id="customSubInput" placeholder="输入新二级分类，如：夜宵" maxlength="14" />
+            <button type="button" class="mini-btn" id="saveCustomSubBtn">添加</button>
+            <button type="button" class="mini-btn mini-btn-ghost" id="cancelCustomSubBtn">取消</button>
+          </div>
+        </div>
+
+        <!-- 备注条 + 原生计算器数字键盘 -->
+        <div class="keypad-dock">
+          <div class="entry-strip">
+            <div class="entry-inputs">
+              <div class="entry-inline-row">
+                <span class="entry-tag">名称</span>
+                <input type="text" id="itemName" placeholder="选填，留空用二级分类" maxlength="30" autocomplete="off" />
+              </div>
+              <div class="entry-inline-row">
+                <span class="entry-tag">备注</span>
+                <input type="text" id="itemNote" placeholder="选填：付款方式或说明" maxlength="80" autocomplete="off" />
+              </div>
+            </div>
+            <div class="calc-display-wrap">
+              <div class="calc-expr" id="calcDisplay">¥0.00</div>
+              <div class="calc-date-chip" id="calcDateLabel">今天</div>
+            </div>
+          </div>
+
+          <div id="datePickerDrawer" class="date-picker-drawer" hidden>
+            <span>选择记账日期</span>
+            <input type="date" id="itemDate" aria-label="记账日期" />
+          </div>
+
+          <div id="formError" class="calc-error" role="alert"></div>
+
+          <div id="calcKeypad" class="calc-grid" aria-label="记账数字键盘">
+            <button type="button" class="calc-key" data-calc="7">7</button>
+            <button type="button" class="calc-key" data-calc="8">8</button>
+            <button type="button" class="calc-key" data-calc="9">9</button>
+            <button type="button" class="calc-key fn-key" data-calc="date">日期</button>
+
+            <button type="button" class="calc-key" data-calc="4">4</button>
+            <button type="button" class="calc-key" data-calc="5">5</button>
+            <button type="button" class="calc-key" data-calc="6">6</button>
+            <button type="button" class="calc-key fn-key" data-calc="+">＋</button>
+
+            <button type="button" class="calc-key" data-calc="1">1</button>
+            <button type="button" class="calc-key" data-calc="2">2</button>
+            <button type="button" class="calc-key" data-calc="3">3</button>
+            <button type="button" class="calc-key fn-key" data-calc="-">－</button>
+
+            <button type="button" class="calc-key" data-calc=".">.</button>
+            <button type="button" class="calc-key" data-calc="0">0</button>
+            <button type="button" class="calc-key fn-key" data-calc="back">⌫</button>
+            <button type="button" class="calc-key done-key" id="calcDoneBtn" data-calc="done">完成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 面板三：统计 -->
+    <div id="panelStats" class="tab-panel" hidden>
+      <header class="top-banner">
+        <div class="banner-row">
+          <span class="banner-title">支出统计</span>
+          <div class="seg-bar" role="group" aria-label="统计范围">
+            <button type="button" class="seg-btn active" data-range="week">本周</button>
+            <button type="button" class="seg-btn" data-range="month">本月</button>
+            <button type="button" class="seg-btn" data-range="all">全部</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="stats-body">
+        <section class="stats-card" aria-label="每周每月趋势">
+          <div class="card-head">
+            <h2>周期支出趋势</h2>
+            <div class="pill-switch" role="group" aria-label="周月切换">
+              <button type="button" class="active" id="trendWeekBtn">每周</button>
+              <button type="button" id="trendMonthBtn">每月</button>
+            </div>
+          </div>
+          <div id="trendChart" class="bar-chart"></div>
+        </section>
+
+        <section class="stats-card" aria-label="分类排行">
+          <div class="card-head">
+            <h2>分类支出排行</h2>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi-tile">
+              <div class="kpi-label">区间总支出</div>
+              <div class="kpi-val" id="statsRangeTotal">¥0.00</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label">记录笔数</div>
+              <div class="kpi-val" id="statsRangeCount">0 笔</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label">最高分类</div>
+              <div class="kpi-val" id="statsTopCategory">-</div>
+            </div>
+          </div>
+
+          <div id="catStatsEmpty" class="empty-state" style="padding:24px 12px;">
+            <p>该范围内暂无支出记录</p>
+            <p>记几笔账后会自动生成分类占比</p>
+          </div>
+          <div id="catStatsList" class="cat-rank-list" hidden></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 面板四：设置 -->
+    <div id="panelSettings" class="tab-panel" hidden>
+      <header class="top-banner">
+        <div class="banner-row">
+          <span class="banner-title">隐私与设置</span>
+        </div>
+      </header>
+
+      <div class="settings-wrap">
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">4 位数字隐私锁</div>
+              <div class="setting-desc" id="pinStatusText">未开启 · 打开 App 时自动锁定</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="mini-btn" id="openPinSetupBtn">设置</button>
+              <button type="button" class="mini-btn mini-btn-ghost" id="lockNowBtn" hidden>锁屏</button>
+              <button type="button" class="btn-danger-sm" id="disablePinBtn" hidden>关闭</button>
+            </div>
+          </div>
+
+          <div id="pinSetupBox" class="pin-setup-box" hidden>
+            <div class="pin-input-row">
+              <input type="password" id="newPinInput" inputmode="numeric" maxlength="4" placeholder="输入4位数字" />
+              <input type="password" id="confirmPinInput" inputmode="numeric" maxlength="4" placeholder="再次确认" />
+            </div>
+            <div class="calc-error" id="pinSetupError"></div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button type="button" class="mini-btn mini-btn-ghost" id="cancelPinSetupBtn">取消</button>
+              <button type="button" class="mini-btn" id="savePinBtn">保存并开启</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">本机数据状态</div>
+              <div class="setting-desc" id="storageStatusText">已保存 0 笔记录 · 纯离线无网络权限</div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">数据备份与恢复</div>
+              <div class="setting-desc">换机、重装前先导出，备份只存本机</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="mini-btn" id="exportDataBtn">导出</button>
+              <button type="button" class="mini-btn mini-btn-ghost" id="importDataBtn">导入</button>
+            </div>
+          </div>
+
+          <div id="backupPanel" class="backup-panel" hidden>
+            <div id="backupExportView" class="backup-view" hidden>
+              <div class="backup-hint" id="backupExportHint"></div>
+              <textarea id="backupText" readonly spellcheck="false" aria-label="备份数据"></textarea>
+              <div class="backup-actions">
+                <button type="button" class="mini-btn mini-btn-ghost" id="copyBackupBtn">复制</button>
+                <button type="button" class="mini-btn" id="downloadBackupBtn">下载 .json</button>
+                <button type="button" class="mini-btn mini-btn-ghost" id="closeBackupBtn">关闭</button>
+              </div>
+            </div>
+            <div id="backupImportView" class="backup-view" hidden>
+              <div class="backup-hint">把之前导出的 JSON 粘贴到下面。导入会覆盖本机现有记录，请先确认内容。</div>
+              <textarea id="importText" placeholder='{"format":"qingjizhang-backup","version":1,...}' spellcheck="false" aria-label="导入数据"></textarea>
+              <div class="calc-error" id="importError"></div>
+              <div id="importConfirmRow" class="backup-actions" hidden>
+                <span class="backup-hint" id="importPreviewText"></span>
+                <button type="button" class="mini-btn mini-btn-ghost" id="cancelImportConfirmBtn">取消</button>
+                <button type="button" class="btn-danger-sm" id="confirmImportBtn">确认覆盖</button>
+              </div>
+              <div id="importActionRow" class="backup-actions">
+                <button type="button" class="mini-btn mini-btn-ghost" id="cancelImportBtn">关闭</button>
+                <button type="button" class="mini-btn" id="previewImportBtn">导入</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">清空全部本地记录</div>
+              <div class="setting-desc">仅删除账目记录，操作不可撤销</div>
+            </div>
+            <button type="button" class="btn-danger-sm" id="askClearAllBtn">清空</button>
+          </div>
+
+          <div id="clearConfirmBox" class="confirm-inline" hidden>
+            <span>确定要清空全部本地记录吗？</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="mini-btn mini-btn-ghost" id="cancelClearAllBtn">取消</button>
+              <button type="button" class="btn-danger-sm" id="confirmClearAllBtn">确认清空</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 经典底部导航栏（中间凸起暖黄圆形 + 按钮） -->
+  <nav class="bottom-nav" aria-label="底部导航栏">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-item active" id="tabBtnRecords" data-tab="records">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h10"></path>
+        </svg>
+        <span class="nav-label">明细</span>
+      </button>
+
+      <button type="button" class="nav-item" id="tabBtnAdd" data-tab="add">
+        <span class="nav-add-circle" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </span>
+        <span class="nav-label">记一笔</span>
+      </button>
+
+      <button type="button" class="nav-item" id="tabBtnStats" data-tab="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="13" width="4" height="7" rx="1"></rect>
+          <rect x="10" y="9" width="4" height="11" rx="1"></rect>
+          <rect x="16" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <span class="nav-label">统计</span>
+      </button>
+
+      <button type="button" class="nav-item" id="tabBtnSettings" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+        <span class="nav-label">设置</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ========================================
+    // 1. 10 大一级分类（手绘统一线宽 SVG 图标 + 活力柔和色）
+    // ========================================
+    const DEFAULT_CATEGORIES = {
+      '餐饮美食': {
+        short: '餐饮',
+        bg: '#FFF3E0',
+        color: '#F57C00',
+        svg: '<path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M7 11V7M12 11V6M17 11V7"/><path d="M8 19h8"/>',
+        subs: ['早餐', '午餐', '晚餐', '外卖', '零食饮料', '咖啡奶茶', '买菜做饭', '聚餐宴请']
+      },
+      '交通出行': {
+        short: '交通',
+        bg: '#E3F2FD',
+        color: '#1976D2',
+        svg: '<rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14"/><circle cx="8.5" cy="14" r="1" fill="currentColor"/><circle cx="15.5" cy="14" r="1" fill="currentColor"/><path d="M8 17l-2 3M16 17l2 3"/>',
+        subs: ['公交地铁', '打车网约车', '加油充电', '停车过路', '火车高铁', '机票', '共享单车']
+      },
+      '购物消费': {
+        short: '购物',
+        bg: '#FCE4EC',
+        color: '#D81B60',
+        svg: '<path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+        subs: ['服饰鞋包', '日用百货', '数码家电', '美妆护肤', '母婴宠物', '网购杂项']
+      },
+      '居家生活': {
+        short: '居家',
+        bg: '#E8F5E9',
+        color: '#2E7D32',
+        svg: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/>',
+        subs: ['房租房贷', '水电燃气', '物业维修', '宽带话费', '家居家装']
+      },
+      '休闲娱乐': {
+        short: '娱乐',
+        bg: '#F3E5F5',
+        color: '#8E24AA',
+        svg: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 12h4M10 10v4"/><circle cx="16" cy="11" r="1" fill="currentColor"/><circle cx="17.5" cy="13.5" r="1" fill="currentColor"/>',
+        subs: ['电影演出', '游戏充值', '运动健身', '旅游度假', '会员订阅', '聚会玩乐']
+      },
+      '医疗健康': {
+        short: '医疗',
+        bg: '#E0F2F1',
+        color: '#00897B',
+        svg: '<path d="M12 21s-7-4.5-9-9.2A5.3 5.3 0 0 1 12 6.5a5.3 5.3 0 0 1 9 5.3c-2 4.7-9 9.2-9 9.2Z"/><path d="M12 9.5v5M9.5 12h5"/>',
+        subs: ['看病挂号', '买药保健', '体检牙科', '商业保险']
+      },
+      '学习成长': {
+        short: '学习',
+        bg: '#E8EAF6',
+        color: '#3949AB',
+        svg: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/><path d="M8 7h8M8 11h6"/>',
+        subs: ['书籍资料', '课程培训', '考试报名', '办公文具']
+      },
+      '人情往来': {
+        short: '人情',
+        bg: '#FFF0F3',
+        color: '#E53935',
+        svg: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8"/><path d="M12 8v12"/><path d="M12 8c-2-3.5-6-3-6-1s2.5 1 6 1Zm0 0c2-3.5 6-3 6-1s-2.5 1-6 1Z"/>',
+        subs: ['红包礼金', '请客送礼', '孝敬长辈', '慈善公益']
+      },
+      '工作办公': {
+        short: '办公',
+        bg: '#ECEFF1',
+        color: '#455A64',
+        svg: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/>',
+        subs: ['差旅交通', '软件工具', '打印快递', '其他办公']
+      },
+      '其他支出': {
+        short: '其他',
+        bg: '#F3F4F6',
+        color: '#6B7280',
+        svg: '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="15.5" cy="12" r="1" fill="currentColor"/>',
+        subs: ['临时杂费', '意外支出', '其他']
+      }
+    };
+
+    const STORAGE_KEY_RECORDS = 'local_privacy_budget_records_v2';
+    const STORAGE_KEY_CUSTOM_SUBS = 'local_privacy_budget_custom_subs_v2';
+    const STORAGE_KEY_PIN = 'local_privacy_budget_pin_v3';
+
+    let expenses = [];
+    let customSubs = {};
+    let savedPinHash = '';
+    let enteredPin = '';
+    let editingId = null;
+    let activeTab = 'records';
+    let selectedPrimary = '餐饮美食';
+    let selectedSub = '早餐';
+    let calcExpr = '';
+    let trendMode = 'week';
+    let statsRange = 'week';
+    let toastTimer = null;
+    let heroFitTimer = null;
+    let pendingImport = null;
+
+    // 元素引用
+    const lockScreen = document.getElementById('lockScreen');
+    const lockPinDots = Array.from(document.querySelectorAll('#lockPinDots .pin-dot'));
+    const lockError = document.getElementById('lockError');
+    const lockKeypad = document.getElementById('lockKeypad');
+
+    const panelRecords = document.getElementById('panelRecords');
+    const panelAdd = document.getElementById('panelAdd');
+    const panelStats = document.getElementById('panelStats');
+    const panelSettings = document.getElementById('panelSettings');
+
+    const tabBtnRecords = document.getElementById('tabBtnRecords');
+    const tabBtnAdd = document.getElementById('tabBtnAdd');
+    const tabBtnStats = document.getElementById('tabBtnStats');
+    const tabBtnSettings = document.getElementById('tabBtnSettings');
+
+    const totalAmountEl = document.getElementById('totalAmount');
+    const recordCountEl = document.getElementById('recordCount');
+    const weekTotalAmountEl = document.getElementById('weekTotalAmount');
+    const monthTotalAmountEl = document.getElementById('monthTotalAmount');
+
+    const filterPeriodSelect = document.getElementById('filterPeriod');
+    const filterCategorySelect = document.getElementById('filterCategory');
+    const filterSummaryEl = document.getElementById('filterSummary');
+    const emptyStateEl = document.getElementById('emptyState');
+    const recordListEl = document.getElementById('recordList');
+
+    const formTitleEl = document.getElementById('formTitle');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const categoryGridEl = document.getElementById('categoryGrid');
+    const selectedPrimaryLabelEl = document.getElementById('selectedPrimaryLabel');
+    const selectedSubLabelEl = document.getElementById('selectedSubLabel');
+    const subCategoryPillsEl = document.getElementById('subCategoryPills');
+    const customSubBox = document.getElementById('customSubBox');
+    const customSubInput = document.getElementById('customSubInput');
+    const saveCustomSubBtn = document.getElementById('saveCustomSubBtn');
+    const cancelCustomSubBtn = document.getElementById('cancelCustomSubBtn');
+
+    const itemNameInput = document.getElementById('itemName');
+    const itemNoteInput = document.getElementById('itemNote');
+    const itemDateInput = document.getElementById('itemDate');
+    const calcDisplayEl = document.getElementById('calcDisplay');
+    const calcDateLabelEl = document.getElementById('calcDateLabel');
+    const datePickerDrawer = document.getElementById('datePickerDrawer');
+    const formError = document.getElementById('formError');
+    const calcKeypad = document.getElementById('calcKeypad');
+    const calcDoneBtn = document.getElementById('calcDoneBtn');
+
+    const trendWeekBtn = document.getElementById('trendWeekBtn');
+    const trendMonthBtn = document.getElementById('trendMonthBtn');
+    const trendChartEl = document.getElementById('trendChart');
+    const statsRangeButtons = Array.from(document.querySelectorAll('[data-range]'));
+    const statsRangeTotalEl = document.getElementById('statsRangeTotal');
+    const statsRangeCountEl = document.getElementById('statsRangeCount');
+    const statsTopCategoryEl = document.getElementById('statsTopCategory');
+    const catStatsEmptyEl = document.getElementById('catStatsEmpty');
+    const catStatsListEl = document.getElementById('catStatsList');
+
+    const pinStatusText = document.getElementById('pinStatusText');
+    const openPinSetupBtn = document.getElementById('openPinSetupBtn');
+    const lockNowBtn = document.getElementById('lockNowBtn');
+    const disablePinBtn = document.getElementById('disablePinBtn');
+    const pinSetupBox = document.getElementById('pinSetupBox');
+    const newPinInput = document.getElementById('newPinInput');
+    const confirmPinInput = document.getElementById('confirmPinInput');
+    const pinSetupError = document.getElementById('pinSetupError');
+    const cancelPinSetupBtn = document.getElementById('cancelPinSetupBtn');
+    const savePinBtn = document.getElementById('savePinBtn');
+    const storageStatusText = document.getElementById('storageStatusText');
+    const askClearAllBtn = document.getElementById('askClearAllBtn');
+    const clearConfirmBox = document.getElementById('clearConfirmBox');
+    const cancelClearAllBtn = document.getElementById('cancelClearAllBtn');
+    const confirmClearAllBtn = document.getElementById('confirmClearAllBtn');
+
+    const exportDataBtn = document.getElementById('exportDataBtn');
+    const importDataBtn = document.getElementById('importDataBtn');
+    const backupPanel = document.getElementById('backupPanel');
+    const backupExportView = document.getElementById('backupExportView');
+    const backupImportView = document.getElementById('backupImportView');
+    const backupText = document.getElementById('backupText');
+    const backupExportHint = document.getElementById('backupExportHint');
+    const copyBackupBtn = document.getElementById('copyBackupBtn');
+    const downloadBackupBtn = document.getElementById('downloadBackupBtn');
+    const closeBackupBtn = document.getElementById('closeBackupBtn');
+    const importText = document.getElementById('importText');
+    const importError = document.getElementById('importError');
+    const importPreviewText = document.getElementById('importPreviewText');
+    const importConfirmRow = document.getElementById('importConfirmRow');
+    const importActionRow = document.getElementById('importActionRow');
+    const previewImportBtn = document.getElementById('previewImportBtn');
+    const cancelImportBtn = document.getElementById('cancelImportBtn');
+    const cancelImportConfirmBtn = document.getElementById('cancelImportConfirmBtn');
+    const confirmImportBtn = document.getElementById('confirmImportBtn');
+
+    const toastEl = document.getElementById('toast');
+
+    // ========================================
+    // 2. 存储与工具函数
+    // ========================================
+    function hashPin(pinStr) {
+      let h = 2166136261;
+      const salted = 'local_budget_salt_' + pinStr;
+      for (let i = 0; i < salted.length; i++) {
+        h ^= salted.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return String(h >>> 0);
+    }
+
+    function loadFromStorage() {
+      try {
+        const rawRecords = localStorage.getItem(STORAGE_KEY_RECORDS);
+        if (rawRecords) {
+          const parsed = JSON.parse(rawRecords);
+          if (Array.isArray(parsed)) expenses = normalizeRecords(parsed);
+        }
+        const rawSubs = localStorage.getItem(STORAGE_KEY_CUSTOM_SUBS);
+        if (rawSubs) {
+          const parsedSubs = JSON.parse(rawSubs);
+          if (parsedSubs && typeof parsedSubs === 'object') customSubs = parsedSubs;
+        }
+        const rawPin = localStorage.getItem(STORAGE_KEY_PIN);
+        if (rawPin) savedPinHash = rawPin;
+      } catch (e) {}
+    }
+
+    // 兜底旧版本/损坏/手工导入的数据：缺字段补默认值，非法金额直接丢弃，
+    // 保证后续排序、汇总、统计拿到的都是合法记录。
+    function normalizeRecords(list) {
+      const todayISO = formatDateISO(new Date());
+      const dropped = [];
+      const records = list
+        .filter((it) => it && typeof it === 'object' && !Array.isArray(it))
+        .map((it) => {
+          const amount = Number(it.amount);
+          return {
+            ...it,
+            id: typeof it.id === 'string' && it.id
+              ? it.id
+              : 'rec_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
+            name: typeof it.name === 'string' ? it.name : '',
+            amount,
+            category: typeof it.category === 'string' && it.category ? it.category : '其他支出',
+            subCategory: typeof it.subCategory === 'string' ? it.subCategory : '',
+            date: /^\d{4}-\d{2}-\d{2}$/.test(it.date || '') ? it.date : todayISO,
+            time: typeof it.time === 'string' ? it.time : '',
+            note: typeof it.note === 'string' ? it.note : '',
+            createdAt: Number(it.createdAt) || Date.now(),
+          };
+        })
+        .filter((it) => {
+          const valid = Number.isFinite(it.amount) && it.amount > 0;
+          if (!valid) dropped.push(it);
+          return valid;
+        });
+      if (dropped.length) {
+        console.warn('[轻记账] 已忽略 ' + dropped.length + ' 条字段非法的本地记录');
+      }
+      return records;
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(expenses));
+        localStorage.setItem(STORAGE_KEY_CUSTOM_SUBS, JSON.stringify(customSubs));
+        if (savedPinHash) localStorage.setItem(STORAGE_KEY_PIN, savedPinHash);
+        else localStorage.removeItem(STORAGE_KEY_PIN);
+      } catch (e) {}
+    }
+
+    function getCategoryMeta(cat) {
+      return DEFAULT_CATEGORIES[cat] || DEFAULT_CATEGORIES['其他支出'];
+    }
+
+    function makeSvgIcon(pathMarkup) {
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pathMarkup}</svg>`;
+    }
+
+    function getSubCategories(primaryCat) {
+      const preset = getCategoryMeta(primaryCat).subs;
+      const extra = Array.isArray(customSubs[primaryCat]) ? customSubs[primaryCat] : [];
+      return [...preset, ...extra];
+    }
+
+    function formatMoney(value) {
+      const num = Number(value);
+      return '¥' + (Number.isFinite(num) ? num : 0).toFixed(2);
+    }
+
+    function formatShortMoney(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '0';
+      if (num === 0) return '0';
+      if (num >= 10000) return (num / 10000).toFixed(1) + '万';
+      if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+      return Number.isInteger(num) ? String(num) : num.toFixed(0);
+    }
+
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDate(isoStr) {
+      const parts = String(isoStr || '').split('-');
+      if (parts.length !== 3) return new Date();
+      return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    }
+
+    function formatDayHeading(isoStr) {
+      const d = parseLocalDate(isoStr);
+      const weeks = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const todayISO = formatDateISO(new Date());
+      const prefix = isoStr === todayISO ? '今天 · ' : '';
+      return `${prefix}${d.getMonth() + 1}月${d.getDate()}日 ${weeks[d.getDay()]}`;
+    }
+
+    function getStartOfWeek(dateObj) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+
+    function isSameWeek(isoDateStr, refDate) {
+      return formatDateISO(getStartOfWeek(parseLocalDate(isoDateStr))) ===
+        formatDateISO(getStartOfWeek(refDate));
+    }
+
+    function isSameMonth(isoDateStr, refDate) {
+      const d = parseLocalDate(isoDateStr);
+      return d.getFullYear() === refDate.getFullYear() && d.getMonth() === refDate.getMonth();
+    }
+
+    function getCurrentTimeLabel() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    // 安全计算加减表达式（例如 "18.5+6-2"）
+    function evaluateSimpleExpr(expr) {
+      const cleaned = String(expr || '').replace(/[^\d.+-]/g, '');
+      if (!cleaned) return 0;
+      const tokens = cleaned.match(/[+-]?\d*\.?\d+/g);
+      if (!tokens) return 0;
+      return tokens.reduce((sum, tok) => sum + (parseFloat(tok) || 0), 0);
+    }
+
+    function hasPendingOperator(expr) {
+      return /[+-]/.test(expr.slice(1));
+    }
+
+    // ========================================
+    // 3. 记一笔页：分类网格、二级胶囊、计算器键盘
+    // ========================================
+    function populateFilterCategories() {
+      filterCategorySelect.innerHTML = '<option value="all">全部分类</option>';
+      Object.keys(DEFAULT_CATEGORIES).forEach((cat) => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        filterCategorySelect.appendChild(opt);
+      });
+    }
+
+    function renderCategoryGrid() {
+      categoryGridEl.innerHTML = '';
+      Object.keys(DEFAULT_CATEGORIES).forEach((cat) => {
+        const meta = getCategoryMeta(cat);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cat-tile' + (cat === selectedPrimary ? ' active' : '');
+        btn.innerHTML = `
+          <span class="cat-tile-icon">${makeSvgIcon(meta.svg)}</span>
+          <span class="cat-tile-name">${meta.short}</span>
+        `;
+        btn.addEventListener('click', () => {
+          selectedPrimary = cat;
+          const subs = getSubCategories(cat);
+          selectedSub = subs[0] || '其他';
+          customSubBox.hidden = true;
+          renderCategoryGrid();
+          renderSubCategoryPills();
+        });
+        categoryGridEl.appendChild(btn);
+      });
+    }
+
+    function renderSubCategoryPills() {
+      selectedPrimaryLabelEl.textContent = selectedPrimary;
+      selectedSubLabelEl.textContent = selectedSub;
+      const subs = getSubCategories(selectedPrimary);
+      if (!subs.includes(selectedSub)) {
+        selectedSub = subs[0] || '其他';
+        selectedSubLabelEl.textContent = selectedSub;
+      }
+
+      subCategoryPillsEl.innerHTML = '';
+      subs.forEach((sub) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'sub-pill' + (sub === selectedSub ? ' active' : '');
+        pill.textContent = sub;
+        pill.addEventListener('click', () => {
+          selectedSub = sub;
+          renderSubCategoryPills();
+        });
+        subCategoryPillsEl.appendChild(pill);
+      });
+
+      const addPill = document.createElement('button');
+      addPill.type = 'button';
+      addPill.className = 'sub-pill add-pill';
+      addPill.textContent = '＋ 自定义';
+      addPill.addEventListener('click', () => {
+        customSubBox.hidden = !customSubBox.hidden;
+        if (!customSubBox.hidden) {
+          customSubInput.value = '';
+          customSubInput.focus();
+        }
+      });
+      subCategoryPillsEl.appendChild(addPill);
+    }
+
+    cancelCustomSubBtn.addEventListener('click', () => {
+      customSubBox.hidden = true;
+    });
+
+    saveCustomSubBtn.addEventListener('click', () => {
+      const newSub = customSubInput.value.trim();
+      if (!newSub) {
+        showToast('请输入二级分类名称');
+        customSubInput.focus();
+        return;
+      }
+      const existing = getSubCategories(selectedPrimary);
+      if (!existing.includes(newSub)) {
+        if (!Array.isArray(customSubs[selectedPrimary])) customSubs[selectedPrimary] = [];
+        customSubs[selectedPrimary].push(newSub);
+        saveToStorage();
+      }
+      selectedSub = newSub;
+      customSubBox.hidden = true;
+      renderSubCategoryPills();
+      showToast(`已添加到「${selectedPrimary}」`);
+    });
+
+    function updateCalcDisplay() {
+      calcDisplayEl.textContent = calcExpr ? '¥' + calcExpr : '¥0.00';
+      const todayISO = formatDateISO(new Date());
+      const curDate = itemDateInput.value || todayISO;
+      calcDateLabelEl.textContent = curDate === todayISO ? '今天' : curDate;
+      calcDoneBtn.textContent = hasPendingOperator(calcExpr) ? '=' : (editingId ? '保存' : '完成');
+    }
+
+    itemDateInput.addEventListener('change', () => {
+      updateCalcDisplay();
+      datePickerDrawer.hidden = true;
+    });
+
+    function saveCurrentExpense() {
+      formError.textContent = '';
+      const val = Math.round(evaluateSimpleExpr(calcExpr) * 100) / 100;
+      if (Number.isNaN(val) || val <= 0) {
+        formError.textContent = '请用下方键盘输入大于 0 的金额';
+        return;
+      }
+
+      const date = itemDateInput.value || formatDateISO(new Date());
+      const rawName = itemNameInput.value.trim();
+      const name = rawName || selectedSub || selectedPrimary;
+      const note = itemNoteInput.value.trim();
+
+      if (editingId) {
+        expenses = expenses.map((item) =>
+          item.id === editingId
+            ? { ...item, name, amount: val, category: selectedPrimary, subCategory: selectedSub, date, note }
+            : item
+        );
+        saveToStorage();
+        resetAddState();
+        render();
+        switchTab('records');
+        showToast('已更新该笔记录');
+        return;
+      }
+
+      expenses.unshift({
+        id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        name,
+        amount: val,
+        category: selectedPrimary,
+        subCategory: selectedSub,
+        date,
+        time: getCurrentTimeLabel(),
+        note,
+        createdAt: Date.now()
+      });
+
+      saveToStorage();
+      resetAddState();
+      render();
+      switchTab('records');
+      showToast('已记账并保存到本机');
+    }
+
+    calcKeypad.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-calc]');
+      if (!btn) return;
+      const key = btn.dataset.calc;
+      formError.textContent = '';
+
+      if (key === 'date') {
+        datePickerDrawer.hidden = !datePickerDrawer.hidden;
+        return;
+      }
+
+      if (key === 'back') {
+        calcExpr = calcExpr.slice(0, -1);
+        updateCalcDisplay();
+        return;
+      }
+
+      if (key === 'done') {
+        if (hasPendingOperator(calcExpr)) {
+          const res = Math.round(evaluateSimpleExpr(calcExpr) * 100) / 100;
+          calcExpr = res > 0 ? String(res) : '';
+          updateCalcDisplay();
+        } else {
+          saveCurrentExpense();
+        }
+        return;
+      }
+
+      if (key === '+' || key === '-') {
+        if (!calcExpr) return;
+        const last = calcExpr.slice(-1);
+        if (last === '+' || last === '-' || last === '.') {
+          calcExpr = calcExpr.slice(0, -1) + key;
+        } else {
+          calcExpr += key;
+        }
+        updateCalcDisplay();
+        return;
+      }
+
+      if (key === '.') {
+        const lastPart = calcExpr.split(/[+-]/).pop() || '';
+        if (lastPart.includes('.')) return;
+        calcExpr += lastPart === '' ? '0.' : '.';
+        updateCalcDisplay();
+        return;
+      }
+
+      // 数字 0-9
+      const lastPart = calcExpr.split(/[+-]/).pop() || '';
+      if (lastPart.includes('.') && lastPart.split('.')[1].length >= 2) return;
+      if (calcExpr.length >= 16) return;
+      if (lastPart === '0' && key === '0') return;
+      calcExpr += key;
+      updateCalcDisplay();
+    });
+
+    function resetAddState() {
+      editingId = null;
+      formTitleEl.textContent = '记一笔';
+      cancelEditBtn.hidden = true;
+      datePickerDrawer.hidden = true;
+      customSubBox.hidden = true;
+      formError.textContent = '';
+      calcExpr = '';
+      itemNameInput.value = '';
+      itemNoteInput.value = '';
+      itemDateInput.value = formatDateISO(new Date());
+      updateCalcDisplay();
+    }
+
+    function startEditExpense(id) {
+      const target = expenses.find((item) => item.id === id);
+      if (!target) return;
+      editingId = id;
+      formTitleEl.textContent = '修改记录';
+      cancelEditBtn.hidden = false;
+      formError.textContent = '';
+
+      selectedPrimary = DEFAULT_CATEGORIES[target.category] ? target.category : '其他支出';
+      selectedSub = target.subCategory || getSubCategories(selectedPrimary)[0];
+      calcExpr = String(target.amount);
+      itemDateInput.value = target.date || formatDateISO(new Date());
+      itemNameInput.value = target.name || '';
+      itemNoteInput.value = target.note || '';
+
+      renderCategoryGrid();
+      renderSubCategoryPills();
+      updateCalcDisplay();
+      switchTab('add');
+    }
+
+    cancelEditBtn.addEventListener('click', () => {
+      resetAddState();
+      switchTab('records');
+    });
+
+    // ========================================
+    // 4. 渲染明细（按日期分组）、汇总、统计与设置
+    // ========================================
+    function filterByPeriod(list, period) {
+      const now = new Date();
+      if (period === 'week') return list.filter((item) => isSameWeek(item.date, now));
+      if (period === 'month') return list.filter((item) => isSameMonth(item.date, now));
+      return list;
+    }
+
+    function renderSummary() {
+      const now = new Date();
+      const total = expenses.reduce((s, item) => s + item.amount, 0);
+      const weekTotal = expenses
+        .filter((item) => isSameWeek(item.date, now))
+        .reduce((s, item) => s + item.amount, 0);
+      const monthTotal = expenses
+        .filter((item) => isSameMonth(item.date, now))
+        .reduce((s, item) => s + item.amount, 0);
+
+      totalAmountEl.textContent = formatMoney(total);
+      recordCountEl.textContent = String(expenses.length);
+      weekTotalAmountEl.textContent = formatMoney(weekTotal);
+      monthTotalAmountEl.textContent = formatMoney(monthTotal);
+      fitHeroNumbers();
+    }
+
+    // 金额位数多时（窄屏尤其明显）逐级缩小字号，尽量完整显示，而不是直接省略号截断
+    function fitHeroNumbers() {
+      [
+        [monthTotalAmountEl, 17],
+        [weekTotalAmountEl, 10],
+        [totalAmountEl, 10],
+      ].forEach(([el, minPx]) => {
+        el.style.fontSize = '';
+        if (!el.clientWidth) return;
+        let size = parseFloat(window.getComputedStyle(el).fontSize) || 16;
+        let guard = 0;
+        while (size > minPx && el.scrollWidth > el.clientWidth + 0.5 && guard < 24) {
+          size -= 1;
+          el.style.fontSize = size + 'px';
+          guard += 1;
+        }
+      });
+    }
+
+    function scheduleHeroFit() {
+      if (heroFitTimer) clearTimeout(heroFitTimer);
+      heroFitTimer = setTimeout(fitHeroNumbers, 120);
+    }
+
+    function renderRecordList() {
+      const period = filterPeriodSelect.value;
+      const category = filterCategorySelect.value;
+
+      let filtered = filterByPeriod(expenses, period);
+      if (category !== 'all') {
+        filtered = filtered.filter((item) => item.category === category);
+      }
+
+      const sorted = [...filtered].sort((a, b) => {
+        if (b.date !== a.date) return String(b.date || '').localeCompare(String(a.date || ''));
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      const filteredSum = sorted.reduce((s, item) => s + item.amount, 0);
+      filterSummaryEl.textContent = `${sorted.length} 笔 · ${formatMoney(filteredSum)}`;
+
+      if (sorted.length === 0) {
+        emptyStateEl.hidden = false;
+        recordListEl.hidden = true;
+        recordListEl.innerHTML = '';
+        return;
+      }
+
+      emptyStateEl.hidden = true;
+      recordListEl.hidden = false;
+      recordListEl.innerHTML = '';
+
+      // 按日期分组
+      const grouped = {};
+      sorted.forEach((item) => {
+        const d = item.date || formatDateISO(new Date());
+        if (!grouped[d]) grouped[d] = [];
+        grouped[d].push(item);
+      });
+
+      Object.keys(grouped)
+        .sort((a, b) => b.localeCompare(a))
+        .forEach((dateKey) => {
+          const items = grouped[dateKey];
+          const daySum = items.reduce((s, i) => s + i.amount, 0);
+
+          const groupCard = document.createElement('div');
+          groupCard.className = 'day-group';
+
+          const header = document.createElement('div');
+          header.className = 'day-header';
+          header.innerHTML = `<span>${formatDayHeading(dateKey)}</span><span class="day-total">支出 ${formatMoney(daySum)}</span>`;
+          groupCard.appendChild(header);
+
+          const ul = document.createElement('ul');
+          ul.className = 'day-list';
+
+          items.forEach((item) => {
+            const meta = getCategoryMeta(item.category);
+            const li = document.createElement('li');
+            li.className = 'record-row';
+
+            const left = document.createElement('div');
+            left.className = 'record-left';
+
+            const circle = document.createElement('div');
+            circle.className = 'cat-circle';
+            circle.style.backgroundColor = meta.bg;
+            circle.style.color = meta.color;
+            circle.innerHTML = makeSvgIcon(meta.svg);
+
+            const info = document.createElement('div');
+            info.className = 'record-info';
+
+            const topLine = document.createElement('div');
+            topLine.className = 'record-top-line';
+
+            const nameEl = document.createElement('span');
+            nameEl.className = 'record-name';
+            nameEl.textContent = item.name;
+
+            const subTag = document.createElement('span');
+            subTag.className = 'sub-tag';
+            subTag.textContent = item.subCategory || meta.short;
+
+            topLine.appendChild(nameEl);
+            topLine.appendChild(subTag);
+            info.appendChild(topLine);
+
+            if (item.note) {
+              const noteEl = document.createElement('div');
+              noteEl.className = 'record-note';
+              noteEl.textContent = item.note;
+              info.appendChild(noteEl);
+            }
+
+            left.appendChild(circle);
+            left.appendChild(info);
+
+            const right = document.createElement('div');
+            right.className = 'record-right';
+
+            const amtEl = document.createElement('div');
+            amtEl.className = 'record-amount';
+            amtEl.textContent = '-' + formatMoney(item.amount);
+
+            const ops = document.createElement('div');
+            ops.className = 'record-ops';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'op-btn';
+            editBtn.textContent = '编辑';
+            editBtn.addEventListener('click', () => startEditExpense(item.id));
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'op-btn del';
+            delBtn.textContent = '删除';
+            delBtn.addEventListener('click', () => deleteExpense(item.id));
+
+            ops.appendChild(editBtn);
+            ops.appendChild(delBtn);
+
+            right.appendChild(amtEl);
+            right.appendChild(ops);
+
+            li.appendChild(left);
+            li.appendChild(right);
+            ul.appendChild(li);
+          });
+
+          groupCard.appendChild(ul);
+          recordListEl.appendChild(groupCard);
+        });
+    }
+
+    function deleteExpense(id) {
+      expenses = expenses.filter((item) => item.id !== id);
+      if (editingId === id) resetAddState();
+      saveToStorage();
+      render();
+      showToast('已删除');
+    }
+
+    function renderTrendChart() {
+      const now = new Date();
+      const buckets = [];
+
+      if (trendMode === 'week') {
+        const currentWeekStart = getStartOfWeek(now);
+        for (let i = 5; i >= 0; i--) {
+          const start = new Date(currentWeekStart);
+          start.setDate(start.getDate() - i * 7);
+          const end = new Date(start);
+          end.setDate(end.getDate() + 6);
+
+          const startISO = formatDateISO(start);
+          const endISO = formatDateISO(end);
+          const sum = expenses
+            .filter((item) => item.date >= startISO && item.date <= endISO)
+            .reduce((acc, item) => acc + item.amount, 0);
+
+          buckets.push({
+            label: i === 0 ? '本周' : `${start.getMonth() + 1}/${start.getDate()}`,
+            title: `${startISO} 至 ${endISO}：${formatMoney(sum)}`,
+            value: sum,
+            isCurrent: i === 0
+          });
+        }
+      } else {
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const year = d.getFullYear();
+          const month = d.getMonth();
+          const sum = expenses
+            .filter((item) => {
+              const itemDate = parseLocalDate(item.date);
+              return itemDate.getFullYear() === year && itemDate.getMonth() === month;
+            })
+            .reduce((acc, item) => acc + item.amount, 0);
+
+          buckets.push({
+            label: i === 0 ? '本月' : `${month + 1}月`,
+            title: `${year}年${month + 1}月：${formatMoney(sum)}`,
+            value: sum,
+            isCurrent: i === 0
+          });
+        }
+      }
+
+      const maxVal = Math.max(...buckets.map((b) => b.value), 0);
+      trendChartEl.innerHTML = '';
+
+      buckets.forEach((bucket) => {
+        const col = document.createElement('div');
+        col.className = 'bar-col';
+        col.title = bucket.title;
+
+        const valEl = document.createElement('div');
+        valEl.className = 'bar-val';
+        valEl.textContent = bucket.value > 0 ? '¥' + formatShortMoney(bucket.value) : '0';
+
+        const track = document.createElement('div');
+        track.className = 'bar-track';
+
+        const fill = document.createElement('div');
+        fill.className = 'bar-fill';
+        if (bucket.value <= 0) {
+          fill.style.height = '4px';
+        } else {
+          fill.classList.add(bucket.isCurrent ? 'is-current' : 'has-val');
+          const pct = maxVal > 0 ? Math.max(9, Math.round((bucket.value / maxVal) * 100)) : 0;
+          fill.style.height = pct + '%';
+        }
+
+        track.appendChild(fill);
+
+        const labelEl = document.createElement('div');
+        labelEl.className = 'bar-label';
+        labelEl.textContent = bucket.label;
+
+        col.appendChild(valEl);
+        col.appendChild(track);
+        col.appendChild(labelEl);
+        trendChartEl.appendChild(col);
+      });
+    }
+
+    function renderCategoryStats() {
+      const scoped = filterByPeriod(expenses, statsRange);
+      const total = scoped.reduce((sum, item) => sum + item.amount, 0);
+
+      statsRangeTotalEl.textContent = formatMoney(total);
+      statsRangeCountEl.textContent = `${scoped.length} 笔`;
+
+      if (scoped.length === 0 || total <= 0) {
+        statsTopCategoryEl.textContent = '-';
+        catStatsEmptyEl.hidden = false;
+        catStatsListEl.hidden = true;
+        catStatsListEl.innerHTML = '';
+        return;
+      }
+
+      const map = {};
+      scoped.forEach((item) => {
+        if (!map[item.category]) {
+          map[item.category] = { category: item.category, total: 0, count: 0, subs: {} };
+        }
+        map[item.category].total += item.amount;
+        map[item.category].count += 1;
+        const subName = item.subCategory || '其他';
+        map[item.category].subs[subName] = (map[item.category].subs[subName] || 0) + item.amount;
+      });
+
+      const ranked = Object.values(map).sort((a, b) => b.total - a.total);
+      statsTopCategoryEl.textContent = getCategoryMeta(ranked[0].category).short;
+
+      catStatsEmptyEl.hidden = true;
+      catStatsListEl.hidden = false;
+      catStatsListEl.innerHTML = '';
+
+      ranked.forEach((group) => {
+        const meta = getCategoryMeta(group.category);
+        const pct = total > 0 ? (group.total / total) * 100 : 0;
+
+        const itemEl = document.createElement('div');
+        itemEl.className = 'cat-rank-item';
+
+        const circle = document.createElement('div');
+        circle.className = 'cat-circle';
+        circle.style.backgroundColor = meta.bg;
+        circle.style.color = meta.color;
+        circle.innerHTML = makeSvgIcon(meta.svg);
+
+        const body = document.createElement('div');
+        body.className = 'cat-rank-body';
+
+        const top = document.createElement('div');
+        top.className = 'cat-rank-top';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'cat-rank-name';
+        nameEl.textContent = group.category;
+
+        const pctSpan = document.createElement('span');
+        pctSpan.className = 'cat-rank-pct';
+        pctSpan.textContent = `${pct.toFixed(1)}% · ${group.count}笔`;
+        nameEl.appendChild(pctSpan);
+
+        const amtEl = document.createElement('div');
+        amtEl.className = 'cat-rank-amt';
+        amtEl.textContent = formatMoney(group.total);
+
+        top.appendChild(nameEl);
+        top.appendChild(amtEl);
+
+        const track = document.createElement('div');
+        track.className = 'progress-track';
+        const fill = document.createElement('div');
+        fill.className = 'progress-fill';
+        fill.style.width = `${Math.max(3, pct)}%`;
+        fill.style.backgroundColor = meta.color;
+        track.appendChild(fill);
+
+        const subWrap = document.createElement('div');
+        subWrap.className = 'sub-breakdown';
+        Object.entries(group.subs)
+          .sort((a, b) => b[1] - a[1])
+          .forEach(([subName, subAmt]) => {
+            const chip = document.createElement('span');
+            chip.className = 'sub-chip';
+            chip.textContent = `${subName} ${formatMoney(subAmt)}`;
+            subWrap.appendChild(chip);
+          });
+
+        body.appendChild(top);
+        body.appendChild(track);
+        body.appendChild(subWrap);
+
+        itemEl.appendChild(circle);
+        itemEl.appendChild(body);
+        catStatsListEl.appendChild(itemEl);
+      });
+    }
+
+    function renderSettings() {
+      const hasPin = Boolean(savedPinHash);
+      pinStatusText.textContent = hasPin
+        ? '已开启 · 每次打开 App 需输入密码'
+        : '未开启 · 打开 App 时自动锁定';
+      openPinSetupBtn.textContent = hasPin ? '修改' : '设置';
+      lockNowBtn.hidden = !hasPin;
+      disablePinBtn.hidden = !hasPin;
+      storageStatusText.textContent = `已保存 ${expenses.length} 笔记录 · 纯离线无网络权限`;
+    }
+
+    // ========================================
+    // 5b. 数据备份与恢复（纯本地：复制/粘贴 JSON）
+    // ========================================
+    const BACKUP_FORMAT = 'qingjizhang-backup';
+    const BACKUP_VERSION = 1;
+
+    function backupFilename() {
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      return `轻记账备份-${stamp}.json`;
+    }
+
+    function openBackupExport() {
+      const payload = {
+        format: BACKUP_FORMAT,
+        version: BACKUP_VERSION,
+        app: '轻记账',
+        exportedAt: new Date().toISOString(),
+        records: expenses,
+        customSubs,
+      };
+      backupText.value = JSON.stringify(payload, null, 2);
+      const extraCount = Object.keys(customSubs).reduce((n, k) => n + customSubs[k].length, 0);
+      backupExportHint.textContent = `共 ${expenses.length} 笔记录、${extraCount} 个自定义二级分类。复制文本或用浏览器下载文件保存。`;
+      backupExportView.hidden = false;
+      backupImportView.hidden = true;
+      backupPanel.hidden = false;
+    }
+
+    function openBackupImport() {
+      pendingImport = null;
+      importText.value = '';
+      importError.textContent = '';
+      importPreviewText.textContent = '';
+      importConfirmRow.hidden = true;
+      importActionRow.hidden = false;
+      backupExportView.hidden = true;
+      backupImportView.hidden = false;
+      backupPanel.hidden = false;
+      importText.focus();
+    }
+
+    function closeBackupPanel() {
+      backupPanel.hidden = true;
+      pendingImport = null;
+      importError.textContent = '';
+      importConfirmRow.hidden = true;
+      importActionRow.hidden = false;
+    }
+
+    function sanitizeCustomSubs(raw) {
+      const out = {};
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+      Object.keys(raw).forEach((cat) => {
+        if (!DEFAULT_CATEGORIES[cat] || !Array.isArray(raw[cat])) return;
+        const cleaned = [...new Set(
+          raw[cat]
+            .filter((s) => typeof s === 'string')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        )];
+        if (cleaned.length) out[cat] = cleaned;
+      });
+      return out;
+    }
+
+    // 兼容两种来源：本 App 导出的备份对象，或直接粘贴 localStorage 里的记录数组
+    function parseBackupText(text) {
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error('不是有效的 JSON，请检查是否复制完整');
+      }
+      let rawRecords;
+      let rawSubs = null;
+      if (Array.isArray(data)) {
+        rawRecords = data;
+      } else if (data && typeof data === 'object' && Array.isArray(data.records)) {
+        rawRecords = data.records;
+        rawSubs = data.customSubs || null;
+      } else {
+        throw new Error('不是轻记账的备份格式');
+      }
+      const records = normalizeRecords(rawRecords);
+      if (!records.length) throw new Error('备份里没有可导入的有效记录');
+      return {
+        records,
+        customSubs: sanitizeCustomSubs(rawSubs),
+        dropped: rawRecords.length - records.length,
+      };
+    }
+
+    async function copyBackupText() {
+      const text = backupText.value;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        backupText.select();
+        document.execCommand('copy');
+        backupText.setSelectionRange(0, 0);
+        backupText.blur();
+      }
+      showToast('备份内容已复制到剪贴板');
+    }
+
+    function downloadBackupFile() {
+      const blob = new Blob([backupText.value], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = backupFilename();
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('已生成备份文件');
+    }
+
+    function previewBackupImport() {
+      importError.textContent = '';
+      let parsed;
+      try {
+        parsed = parseBackupText(importText.value);
+      } catch (err) {
+        pendingImport = null;
+        importConfirmRow.hidden = true;
+        importActionRow.hidden = false;
+        importError.textContent = err.message;
+        return;
+      }
+      pendingImport = parsed;
+      importPreviewText.textContent = `将导入 ${parsed.records.length} 笔记录，覆盖当前 ${expenses.length} 笔` +
+        (parsed.dropped > 0 ? `（忽略 ${parsed.dropped} 条无效记录）` : '');
+      importConfirmRow.hidden = false;
+      importActionRow.hidden = true;
+    }
+
+    function applyBackupImport() {
+      if (!pendingImport) return;
+      const count = pendingImport.records.length;
+      expenses = pendingImport.records;
+      customSubs = pendingImport.customSubs;
+      pendingImport = null;
+      saveToStorage();
+      populateFilterCategories();
+      filterPeriodSelect.value = 'all';
+      renderCategoryGrid();
+      renderSubCategoryPills();
+      resetAddState();
+      render();
+      closeBackupPanel();
+      showToast(`已导入 ${count} 笔记录`);
+    }
+
+    function render() {
+      renderSummary();
+      renderRecordList();
+      renderTrendChart();
+      renderCategoryStats();
+      renderSettings();
+    }
+
+    // ========================================
+    // 5. 导航、筛选与 PIN 锁事件
+    // ========================================
+    function switchTab(tab) {
+      activeTab = tab;
+      panelRecords.hidden = tab !== 'records';
+      panelAdd.hidden = tab !== 'add';
+      panelStats.hidden = tab !== 'stats';
+      panelSettings.hidden = tab !== 'settings';
+
+      tabBtnRecords.classList.toggle('active', tab === 'records');
+      tabBtnAdd.classList.toggle('active', tab === 'add');
+      tabBtnStats.classList.toggle('active', tab === 'stats');
+      tabBtnSettings.classList.toggle('active', tab === 'settings');
+
+      if (tab === 'stats') {
+        renderTrendChart();
+        renderCategoryStats();
+      }
+      if (tab === 'add') {
+        renderCategoryGrid();
+        renderSubCategoryPills();
+        updateCalcDisplay();
+      }
+    }
+
+    tabBtnRecords.addEventListener('click', () => switchTab('records'));
+    tabBtnAdd.addEventListener('click', () => {
+      if (editingId && activeTab !== 'add') resetAddState();
+      switchTab('add');
+    });
+    tabBtnStats.addEventListener('click', () => switchTab('stats'));
+    tabBtnSettings.addEventListener('click', () => switchTab('settings'));
+
+    filterPeriodSelect.addEventListener('change', renderRecordList);
+    filterCategorySelect.addEventListener('change', renderRecordList);
+
+    trendWeekBtn.addEventListener('click', () => {
+      trendMode = 'week';
+      trendWeekBtn.classList.add('active');
+      trendMonthBtn.classList.remove('active');
+      renderTrendChart();
+    });
+
+    trendMonthBtn.addEventListener('click', () => {
+      trendMode = 'month';
+      trendMonthBtn.classList.add('active');
+      trendWeekBtn.classList.remove('active');
+      renderTrendChart();
+    });
+
+    statsRangeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        statsRange = btn.dataset.range;
+        statsRangeButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        renderCategoryStats();
+      });
+    });
+
+    function updateLockDots() {
+      lockPinDots.forEach((dot, idx) => dot.classList.toggle('filled', idx < enteredPin.length));
+    }
+
+    function openLockScreen() {
+      enteredPin = '';
+      lockError.textContent = '';
+      updateLockDots();
+      lockScreen.hidden = false;
+    }
+
+    lockKeypad.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-key]');
+      if (!btn) return;
+      const key = btn.dataset.key;
+      lockError.textContent = '';
+
+      if (key === 'clear') {
+        enteredPin = '';
+        updateLockDots();
+        return;
+      }
+      if (key === 'back') {
+        enteredPin = enteredPin.slice(0, -1);
+        updateLockDots();
+        return;
+      }
+      if (enteredPin.length < 4) {
+        enteredPin += key;
+        updateLockDots();
+      }
+      if (enteredPin.length === 4) {
+        if (hashPin(enteredPin) === savedPinHash) {
+          lockScreen.hidden = true;
+          enteredPin = '';
+          updateLockDots();
+          showToast('已解锁');
+        } else {
+          lockError.textContent = '密码错误，请重试';
+          enteredPin = '';
+          setTimeout(updateLockDots, 180);
+        }
+      }
+    });
+
+    openPinSetupBtn.addEventListener('click', () => {
+      pinSetupBox.hidden = !pinSetupBox.hidden;
+      pinSetupError.textContent = '';
+      newPinInput.value = '';
+      confirmPinInput.value = '';
+      if (!pinSetupBox.hidden) newPinInput.focus();
+    });
+
+    cancelPinSetupBtn.addEventListener('click', () => {
+      pinSetupBox.hidden = true;
+    });
+
+    savePinBtn.addEventListener('click', () => {
+      const p1 = newPinInput.value.trim();
+      const p2 = confirmPinInput.value.trim();
+      if (!/^\d{4}$/.test(p1)) {
+        pinSetupError.textContent = '请输入 4 位纯数字';
+        return;
+      }
+      if (p1 !== p2) {
+        pinSetupError.textContent = '两次输入不一致';
+        return;
+      }
+      savedPinHash = hashPin(p1);
+      saveToStorage();
+      pinSetupBox.hidden = true;
+      renderSettings();
+      showToast('隐私密码锁已开启');
+    });
+
+    lockNowBtn.addEventListener('click', openLockScreen);
+
+    disablePinBtn.addEventListener('click', () => {
+      savedPinHash = '';
+      saveToStorage();
+      pinSetupBox.hidden = true;
+      renderSettings();
+      showToast('隐私密码锁已关闭');
+    });
+
+    askClearAllBtn.addEventListener('click', () => {
+      clearConfirmBox.hidden = false;
+    });
+
+    cancelClearAllBtn.addEventListener('click', () => {
+      clearConfirmBox.hidden = true;
+    });
+
+    confirmClearAllBtn.addEventListener('click', () => {
+      expenses = [];
+      saveToStorage();
+      clearConfirmBox.hidden = true;
+      resetAddState();
+      render();
+      showToast('已清空记录');
+    });
+
+    exportDataBtn.addEventListener('click', openBackupExport);
+    importDataBtn.addEventListener('click', openBackupImport);
+    copyBackupBtn.addEventListener('click', copyBackupText);
+    downloadBackupBtn.addEventListener('click', downloadBackupFile);
+    closeBackupBtn.addEventListener('click', closeBackupPanel);
+    cancelImportBtn.addEventListener('click', closeBackupPanel);
+    previewImportBtn.addEventListener('click', previewBackupImport);
+    cancelImportConfirmBtn.addEventListener('click', () => {
+      pendingImport = null;
+      importPreviewText.textContent = '';
+      importConfirmRow.hidden = true;
+      importActionRow.hidden = false;
+    });
+    confirmImportBtn.addEventListener('click', applyBackupImport);
+    importText.addEventListener('input', () => {
+      if (pendingImport) {
+        pendingImport = null;
+        importPreviewText.textContent = '';
+        importConfirmRow.hidden = true;
+        importActionRow.hidden = false;
+      }
+    });
+
+    // ========================================
+    // 6. 初始化
+    // ========================================
+    loadFromStorage();
+    populateFilterCategories();
+    itemDateInput.value = formatDateISO(new Date());
+    renderCategoryGrid();
+    renderSubCategoryPills();
+    updateCalcDisplay();
+    render();
+    if (savedPinHash) openLockScreen();
+    window.addEventListener('resize', scheduleHeroFit);
+    if (window.ResizeObserver) {
+      const heroStatsEl = monthTotalAmountEl.closest('.hero-stats');
+      let lastHeroWidth = 0;
+      new ResizeObserver(() => {
+        const w = heroStatsEl ? heroStatsEl.clientWidth : 0;
+        if (w === lastHeroWidth) return;
+        lastHeroWidth = w;
+        fitHeroNumbers();
+      }).observe(heroStatsEl || document.body);
+    }
+  </script>
+</body>
+</html>

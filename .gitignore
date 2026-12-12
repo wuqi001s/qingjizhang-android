@@ -1,0 +1,28 @@
+# ===== 依赖 =====
+node_modules/
+
+# ===== 本机构建 / 工具链缓存（含签名密钥，切勿提交）=====
+.harness/
+
+# ===== Android 构建产物 =====
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/capacitor-cordova-android-plugins/
+*.aab
+*.ap_
+
+# Capacitor 复制进 Android 工程的 web 资源（由 npx cap copy 生成）
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+
+# ===== 编辑器 / 系统 =====
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
